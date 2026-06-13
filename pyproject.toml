@@ -1,0 +1,15 @@
+[project]
+name = "sm4ml-adaboost"
+version = "0.1.0"
+description = "AdaBoost implementation from scratch for the Statistical Methods for Machine Learning course at unimi"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "numpy",
+]
+
+[dependency-groups]
+dev = [
+    "jupyterlab",
+    "ipykernel",
+]
