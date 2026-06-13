@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
     "numpy",
+    "ucimlrepo>=0.0.7",
 ]
 
 [dependency-groups]
