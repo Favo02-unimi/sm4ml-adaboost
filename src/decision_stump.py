@@ -3,7 +3,9 @@ import numpy as np
 
 class DecisionStump:
     def __init__(self):
-        pass
+        self.feature_index = None
+        self.threshold = None
+        self.polarity = None  # what left leaf should return (-1 or +1)
 
     # features, targets, sample weights
     def fit(self, features, targets, P=None):
@@ -20,8 +22,10 @@ class DecisionStump:
         if P is None:
             P = np.array([1 / m] * m)
 
+        best_error = float("inf")
+
         for fi in range(d):
-            print(f"feature {features.columns[fi]}:")
+            # print(f"feature {features.columns[fi]}:")
 
             values = X[:, fi]
 
@@ -38,12 +42,46 @@ class DecisionStump:
             uvalues = np.unique(values)
 
             if is_numeric:
-                print("   numerical")
+                # print("   numerical")
                 uvalues.sort()
                 thresholds = [(a + b) / 2.0 for a, b in zip(uvalues, uvalues[1:])]
-                print(f"   {len(thresholds)} valid thresholds")
+                # print(f"   {len(thresholds)} valid thresholds")
+
                 for threshold in thresholds:
-                    print(threshold)
+                    for pol in [1, -1]:
+                        if pol == 1:
+                            pred = np.where(X[:, fi] <= threshold, -1, 1)
+                        else:
+                            pred = np.where(X[:, fi] <= threshold, 1, -1)
+
+                        error = np.sum(P[pred != y])
+
+                        if error < best_error:
+                            best_error = error
+                            self.feature_index = fi
+                            self.threshold = threshold
+                            self.polarity = pol
+
             else:
-                print("   categorical")
-                print(f"   {len(uvalues)} sets")
+                # print("   categorical")
+                # print(f"   {len(uvalues)} sets")
+
+                for category in uvalues:
+                    for pol in [1, -1]:
+                        if pol == 1:
+                            pred = np.where(X[:, fi] == category, -1, 1)
+                        else:
+                            pred = np.where(X[:, fi] == category, 1, -1)
+
+                        error = np.sum(P[pred != y])
+
+                        if error < best_error:
+                            best_error = error
+                            self.feature_index = fi
+                            self.threshold = threshold
+                            self.polarity = pol
+
+        print("Fitting complete")
+        print(
+            f"Feature selected: {features.columns[self.feature_index]} - threshold {self.threshold}"
+        )
