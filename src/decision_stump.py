@@ -6,6 +6,7 @@ class DecisionStump:
         self.feature_index = None
         self.threshold = None
         self.polarity = None  # what left leaf should return (-1 or +1)
+        self.is_numeric = None
 
     # features, targets, sample weights
     def fit(self, features, targets, P=None):
@@ -61,6 +62,7 @@ class DecisionStump:
                             self.feature_index = fi
                             self.threshold = threshold
                             self.polarity = pol
+                            self.is_numeric = True
 
             else:
                 # print("   categorical")
@@ -78,8 +80,9 @@ class DecisionStump:
                         if error < best_error:
                             best_error = error
                             self.feature_index = fi
-                            self.threshold = threshold
+                            self.threshold = category
                             self.polarity = pol
+                            self.is_numeric = False
 
         print("Fitting complete")
         print(
