@@ -21,13 +21,13 @@ class DecisionStump:
 
         # uniform distribution
         if P is None:
-            P = np.array([1 / m] * m)
+            P = np.ones(m) / m
+        else:
+            P = np.asarray(P)
 
         best_error = float("inf")
 
         for fi in range(d):
-            # print(f"feature {features.columns[fi]}:")
-
             values = X[:, fi]
 
             # check if feature is numerical or categorical by trying to cast to float
@@ -43,18 +43,12 @@ class DecisionStump:
             uvalues = np.unique(values)
 
             if is_numeric:
-                # print("   numerical")
                 uvalues.sort()
-                thresholds = [(a + b) / 2.0 for a, b in zip(uvalues, uvalues[1:])]
-                # print(f"   {len(thresholds)} valid thresholds")
+                thresholds = (uvalues[:-1] + uvalues[1:]) / 2.0
 
                 for threshold in thresholds:
-                    for pol in [1, -1]:
-                        if pol == 1:
-                            pred = np.where(X[:, fi] <= threshold, -1, 1)
-                        else:
-                            pred = np.where(X[:, fi] <= threshold, 1, -1)
-
+                    for pol in (1, -1):
+                        pred = np.where(values <= threshold, -pol, pol)
                         error = np.sum(P[pred != y])
 
                         if error < best_error:
@@ -65,16 +59,9 @@ class DecisionStump:
                             self.is_numeric = True
 
             else:
-                # print("   categorical")
-                # print(f"   {len(uvalues)} sets")
-
                 for category in uvalues:
-                    for pol in [1, -1]:
-                        if pol == 1:
-                            pred = np.where(X[:, fi] == category, -1, 1)
-                        else:
-                            pred = np.where(X[:, fi] == category, 1, -1)
-
+                    for pol in (1, -1):
+                        pred = np.where(values == category, -pol, pol)
                         error = np.sum(P[pred != y])
 
                         if error < best_error:
