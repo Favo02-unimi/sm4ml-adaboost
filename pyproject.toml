@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
     "numpy",
+    "scikit-learn>=1.9.0",
     "ucimlrepo>=0.0.7",
 ]
 
