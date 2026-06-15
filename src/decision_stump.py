@@ -72,9 +72,12 @@ class DecisionStump:
                             self.is_numeric = False
 
         print("Fitting complete")
-        print(
-            f"Feature selected: {features.columns[self.feature_index]} - threshold {self.threshold}"
+        feature_name = (
+            features.columns[self.feature_index]
+            if hasattr(features, "columns")
+            else f"#{self.feature_index}"
         )
+        print(f"Feature selected: {feature_name} - threshold {self.threshold}")
 
     def predict(self, X):
         X = np.asarray(X)
