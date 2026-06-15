@@ -75,3 +75,19 @@ class DecisionStump:
         print(
             f"Feature selected: {features.columns[self.feature_index]} - threshold {self.threshold}"
         )
+
+    def predict(self, X):
+        X = np.asarray(X)
+        values = X[:, self.feature_index]
+        if self.is_numeric:
+            values = values.astype(float)
+            if self.polarity == 1:
+                return np.where(values <= self.threshold, -1, 1)
+            else:
+                return np.where(values <= self.threshold, 1, -1)
+        else:
+            values = values.astype(str)
+            if self.polarity == 1:
+                return np.where(values == self.threshold, -1, 1)
+            else:
+                return np.where(values == self.threshold, 1, -1)
