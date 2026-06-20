@@ -5,16 +5,13 @@ from src.decision_stump import DecisionStump
 
 
 class AdaBoost:
-    """AdaBoost classifier ensemble with decision stumps as weak learners."""
+    """AdaBoost classifier using decision stumps as weak learners."""
 
     def __init__(self, n_estimators=50, verbose=False):
         """
-        Parameters
-        ----------
-        n_estimators : int, default=50
-            The maximum number of estimators (rounds) at which boosting is terminated.
-        verbose : bool, default=False
-            Whether to print progress during fitting.
+        Parameters:
+            n_estimators (int): Maximum number of boosting rounds.
+            verbose (bool): Whether to print progress during fitting.
         """
         self.n_estimators = n_estimators
         self.verbose = verbose
@@ -22,14 +19,11 @@ class AdaBoost:
         self.weights = []
 
     def fit(self, features, targets):
-        """Fit the AdaBoost ensemble.
+        """Fit the AdaBoost ensemble on weighted training data.
 
-        Parameters
-        ----------
-        features : array-like of shape (n_samples, n_features)
-            Training features.
-        targets : array-like of shape (n_samples,)
-            Training labels in {-1, +1}.
+        Parameters:
+            features (array-like): Training features of shape ``(n_samples, n_features)``.
+            targets (array-like): Training labels in {-1, +1} of shape ``(n_samples,)``.
         """
         X = np.asarray(features)
         y = np.asarray(targets)
@@ -38,7 +32,7 @@ class AdaBoost:
         self.stumps = []
         self.weights = []
 
-        P = np.ones(m) / m  # Uniform distribution
+        P = np.ones(m) / m  # Uniform initial distribution
 
         for t in range(self.n_estimators):
             stump = DecisionStump()
@@ -48,7 +42,7 @@ class AdaBoost:
             predictions = stump.predict(X)
             error = np.sum(P[predictions != y])
 
-            # Perfect weka learner found
+            # Perfect weka learner found: boosting is not needed
             assert not (error == 0.0 or error == 1.0), (
                 f"Perfect weak learner (error={error}). Boosting not needed, use stump on {stump.feature_index} with threshold {stump.threshold}"
             )
@@ -75,26 +69,20 @@ class AdaBoost:
                 )
 
     def predict(self, X, n_estimators=None):
-        """Predict classes for X.
+        """Predict class labels for input samples.
 
-        Parameters
-        ----------
-        X : array-like of shape (n_samples, n_features)
-            Input features.
-        n_estimators : int, optional
-            Number of estimators (stumps) to use for prediction. If None,
-            uses all trained estimators.
+        Parameters:
+            X (array-like): Input features of shape ``(n_samples, n_features)``.
+            n_estimators (int, optional): Number of stumps to use. Defaults to all trained stumps.
 
-        Returns
-        -------
-        predictions : np.ndarray of shape (n_samples,) with values in {-1, +1}
+        Returns:
+            predictions (np.ndarray): Predicted labels in {-1, +1} of shape ``(n_samples,)``.
         """
         X = np.asarray(X)
         m = X.shape[0]
 
-        # Use only the first N stumps if specified
-        # (useful to evaluate error on different number of learners without
-        # having to train multiple adaboost redundant instances)
+        # Use only the first n_estimators stumps if specified
+        # (avoids retraining when evaluating at different ensemble sizes)
         n_stumps = len(self.stumps)
         if n_estimators is not None:
             n_stumps = min(n_estimators, n_stumps)

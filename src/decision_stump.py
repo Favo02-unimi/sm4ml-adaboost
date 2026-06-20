@@ -1,33 +1,28 @@
-"""Decision Stump (single split tree) weak learner."""
+"""Decision stump (single split tree) weak learner."""
 
 import numpy as np
 
 
 class DecisionStump:
-    """A decision stump classifier that splits features on a single threshold.
+    """Decision stump classifier that splits on a single feature threshold.
 
-    Supports both numeric features (using <= split) and categorical features (using == split).
+    Supports numeric features (``<=`` split) and categorical features (``==`` split).
     """
 
     def __init__(self):
         self.feature_index = None
         self.threshold = None
-        self.polarity = None  # Polarity of split: what left leaf returns (-1 or +1)
+        self.polarity = None  # Polarity of split: what the left leaf returns (-1 or +1)
         self.is_numeric = None
 
     def fit(self, features, targets, P=None, verbose=False):
-        """Fit the decision stump on the weighted training data.
+        """Fit the decision stump by exhaustive search over features and thresholds.
 
-        Parameters
-        ----------
-        features : array-like of shape (n_samples, n_features)
-            Training features.
-        targets : array-like of shape (n_samples,)
-            Training labels in {-1, +1}.
-        P : array-like of shape (n_samples,), optional
-            Sample weights. If None, uniform weights are used.
-        verbose : bool, default=False
-            Whether to print information about the selected feature and threshold.
+        Parameters:
+            features (array-like): Training features of shape ``(n_samples, n_features)``.
+            targets (array-like): Training labels in {-1, +1} of shape ``(n_samples,)``.
+            P (array-like, optional): Sample weights of shape ``(n_samples,)``. Defaults to uniform.
+            verbose (bool): Whether to print the selected feature and threshold.
         """
         if verbose:
             print("Fitting decision stump...")
@@ -49,7 +44,7 @@ class DecisionStump:
         for fi in range(d):
             values = X[:, fi]
 
-            try:  # Try to cast to float. If success, treat feature as numeric
+            try:  # Try to cast to float. If successful treat feature as numeric
                 nvalues = values.astype(float)
                 is_numeric = True
                 values = nvalues
@@ -102,16 +97,13 @@ class DecisionStump:
             )
 
     def predict(self, X):
-        """Predict classes for input data X.
+        """Predict class labels for input samples.
 
-        Parameters
-        ----------
-        X : array-like of shape (n_samples, n_features)
-            Input features.
+        Parameters:
+            X (array-like): Input features of shape ``(n_samples, n_features)``.
 
-        Returns
-        -------
-        predictions : np.ndarray of shape (n_samples,) with values in {-1, +1}
+        Returns:
+            predictions (np.ndarray): Predicted labels in {-1, +1} of shape ``(n_samples,)``.
         """
         X = np.asarray(X)
         values = X[:, self.feature_index]
