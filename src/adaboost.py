@@ -91,4 +91,6 @@ class AdaBoost:
         for stump, weight in zip(self.stumps[:n_stumps], self.weights[:n_stumps]):
             final_predictions += weight * stump.predict(X)
 
-        return np.sign(final_predictions)
+        predictions = np.sign(final_predictions)
+        predictions[predictions == 0.0] = 1.0  # 0.0 goes to +1
+        return predictions
