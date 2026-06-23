@@ -120,7 +120,7 @@ def make_circular_dataset(n_samples=1000, noise=0.1, random_state=42):
     y = np.concatenate([np.ones(n_out, dtype=int) * -1, np.ones(n_in, dtype=int)])
 
     # spread points (not labels noise)
-    X += rng.normal(scale=0.2, size=X.shape)
+    X += rng.normal(scale=0.15, size=X.shape)
 
     if noise > 0:
         flip_idx = rng.choice(n_samples, size=int(noise * n_samples), replace=False)
