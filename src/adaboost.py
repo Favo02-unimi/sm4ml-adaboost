@@ -17,6 +17,8 @@ class AdaBoost:
         self.verbose = verbose
         self.stumps = []
         self.weights = []
+        self.stumps_errors = []  # History for evaluation
+        self.sample_weights = []  # History for evaluation
 
     def fit(self, features, targets):
         """Fit the AdaBoost ensemble on weighted training data.
@@ -31,10 +33,13 @@ class AdaBoost:
 
         self.stumps = []
         self.weights = []
+        self.stumps_errors = []
+        self.sample_weights = []
 
         P = np.ones(m) / m  # Uniform initial distribution
 
         for t in range(self.n_estimators):
+            self.sample_weights.append(P.copy())
             stump = DecisionStump()
             stump.fit(X, y, P, verbose=self.verbose)
 
@@ -62,6 +67,7 @@ class AdaBoost:
 
             self.stumps.append(stump)
             self.weights.append(weight)
+            self.stumps_errors.append(error)
 
             if self.verbose:
                 print(
