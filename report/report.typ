@@ -120,7 +120,7 @@ This project focuses on binary classification, meaning the labels are $in {-1, +
 = Datasets <datasets>
 
 - For the study one real worls and three synthetic datasets have been used
-- Train/Test split
+- Train/Validation/Test split
 
 == Real-World: UCI Adult <adult>
 
@@ -137,7 +137,7 @@ The dataset contains approximately $approx 50,000$ samples with a class imbalanc
 
 == Synthetic: Linear <linear>
 
-Each of the $1,000$ samples has two features drawn independently from a standard normal distribution.
+Each of the $1,500$ samples has two features drawn independently from a standard normal distribution $cal(N)(0,1)$.
 A random unit vector $bold(w)$ defines a separating hyperplane.
 Labels are assigned as $y_i = "sgn"(bold(x)_i^top bold(w))$.
 The dataset is linearly separable by construction.
@@ -145,7 +145,7 @@ A fraction $eta = 0.1$ of labels are then flipped uniformly at random to introdu
 
 == Synthetic: XOR <xor>
 
-Each of the $1,000$ samples has two features drawn uniformly from $[-2, 2]^2$.
+Each of the $1,500$ samples has two features drawn independently from an uniform distribution $cal(U)(-2,2)$.
 Labels follow the XOR pattern: $y_i = "sgn"(x_i^((1)) dot x_i^((2)))$.
 The dataset is *not* linearly separable, as the true decision boundary are the two coordinate axes.
 The same uniformly random $eta = 0.1$ label noise is applied.
@@ -156,7 +156,7 @@ The same uniformly random $eta = 0.1$ label noise is applied.
 
 == Synthetic: Circles <circles>
 
-The dataset consists of 1,000 points split evenly between two concentric rings: the outer ring of radius $r = 1$ and the inner ring $r = 0.5$.
+The dataset consists of 1,500 2-dimensional points split evenly between two concentric rings: the outer ring of radius $r = 1$ and the inner ring $r = 0.5$.
 Points are placed uniformly on each circle by sampling the angle from an uniform distribution $cal(U)(0, 2 pi)$.
 A fixed Gaussian jitter with $sigma = 0.15$ is added to all coordinates to spread points from the exact circle line.
 The same $eta = 0.1$ label noise is applied.
