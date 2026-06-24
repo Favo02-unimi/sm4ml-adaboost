@@ -4,6 +4,7 @@ import os
 import numpy as np
 import pandas as pd
 from ucimlrepo import fetch_ucirepo
+from sklearn.model_selection import train_test_split
 
 
 def get_real_data(cache_dir="./data"):
@@ -127,3 +128,48 @@ def make_circular_dataset(n_samples=1000, noise=0.1, random_state=42):
         y[flip_idx] *= -1
     shuffled_idx = rng.permutation(n_samples)
     return X[shuffled_idx], y[shuffled_idx]
+
+
+def get_ready_dataset(name, n_samples, noise, random_state):
+    """Load or generate a dataset and split it into train, validation, and test sets (60%, 20%, 20%).
+
+    Parameters:
+        name (str): Dataset name, one of {"adult", "linear", "circles", "xor"}.
+        n_samples (int): Number of samples for synthetic datasets.
+        noise (float): Fraction of labels to flip for synthetic datasets.
+        random_state (int): Seed for reproducibility (both for generation and split).
+
+    Returns:
+        tuple: ``(X_train, y_train, X_val, y_val, X_test, y_test)``.
+    """
+    assert name in ["adult", "linear", "circles", "xor"], "Dataset not found"
+
+    if name == "adult":
+        X, y = get_real_data()
+    elif name == "linear":
+        X, y = make_linear_dataset(
+            n_samples=n_samples, noise=noise, random_state=random_state
+        )
+    elif name == "circles":
+        X, y = make_circular_dataset(
+            n_samples=n_samples, noise=noise, random_state=random_state
+        )
+    elif name == "xor":
+        X, y = make_xor_dataset(
+            n_samples=n_samples, noise=noise, random_state=random_state
+        )
+
+    # 80% train-val, 20% test
+    X_train_val, X_test, y_train_val, y_test = train_test_split(
+        X, y, test_size=0.20, random_state=random_state, stratify=y
+    )
+    # 75% of train-val train (60% total), 25% validation (20% total)
+    X_train, X_val, y_train, y_val = train_test_split(
+        X_train_val,
+        y_train_val,
+        test_size=0.25,
+        random_state=random_state,
+        stratify=y_train_val,
+    )
+
+    return (X_train, y_train, X_val, y_val, X_test, y_test)
