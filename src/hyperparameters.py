@@ -31,15 +31,16 @@ def hyper_ada(name, X_train, y_train, X_val, y_val, T_max, verbose=False):
 
         print(f"Rounds: {t} - Train Error: {train_err:.4f} - Val Error: {val_err:.4f}")
 
-    fig = plt.figure(figsize=(8, 5))
-    plt.plot(rounds_range, ada_train_errors, label="Train Error")
-    plt.plot(rounds_range, ada_val_errors, label="Validation Error")
-    plt.title(f"AdaBoost: Error vs Boosting Round ({name} dataset)")
-    plt.xlabel("Boosting Round")
-    plt.ylabel("Classification Error")
-    plt.xticks(range(1, T_max, 10 if T_max > 100 else 5))
-    plt.legend()
-    plt.tight_layout()
+    fig, ax = plt.subplots(figsize=(8, 5))
+    ax.plot(rounds_range, ada_train_errors, label="Train Error")
+    ax.plot(rounds_range, ada_val_errors, label="Val Error")
+    ax.set_title(f"AdaBoost: Error vs Boosting Round ({name} dataset)")
+    ax.set_xlabel("Boosting Round")
+    ax.set_ylabel("Classification Error")
+    ax.set_xticks(range(0, T_max + 1, 10 if T_max > 100 else 5))
+    ax.legend(frameon=True)
+    ax.grid(alpha=0.3)
+    fig.tight_layout()
     return fig
 
 
@@ -68,15 +69,16 @@ def hyper_dt(name, X_train, y_train, X_val, y_val, max_depths, verbose=False):
 
         print(f"Train Error: {train_err:.4f} - Val Error: {val_err:.4f}")
 
-    fig = plt.figure(figsize=(8, 5))
-    plt.plot(max_depths, dt_train_errors, marker="o", label="Train Error")
-    plt.plot(max_depths, dt_val_errors, marker="s", label="Validation Error")
-    plt.title(f"Decision Tree: Classification Error vs Max Depth ({name} dataset)")
-    plt.xlabel("Max Depth")
-    plt.ylabel("Classification Error")
-    plt.xticks(max_depths)
-    plt.legend()
-    plt.tight_layout()
+    fig, ax = plt.subplots(figsize=(8, 5))
+    ax.plot(max_depths, dt_train_errors, marker="o", label="Train Error")
+    ax.plot(max_depths, dt_val_errors, marker="s", label="Val Error")
+    ax.set_title(f"Decision Tree: Error vs Max Depth ({name} dataset)")
+    ax.set_xlabel("Max Depth")
+    ax.set_ylabel("Classification Error")
+    ax.set_xticks(max_depths)
+    ax.legend(frameon=True)
+    ax.grid(alpha=0.3)
+    fig.tight_layout()
     return fig
 
 
@@ -118,13 +120,14 @@ def hyper_lr(
 
         print(f"Train Error: {train_err:.4f} - Val Error: {val_err:.4f}")
 
-    fig = plt.figure(figsize=(8, 5))
-    plt.plot(epochs, lr_train_errors, marker="o", label="Train Error")
-    plt.plot(epochs, lr_val_errors, marker="s", label="Validation Error")
-    plt.title(f"Logistic Regression: Classification Error vs Epochs ({name} dataset)")
-    plt.xlabel("Epochs")
-    plt.ylabel("Classification Error")
-    plt.xticks(epochs)
-    plt.legend()
-    plt.tight_layout()
+    fig, ax = plt.subplots(figsize=(8, 5))
+    ax.plot(epochs, lr_train_errors, marker="o", label="Train Error")
+    ax.plot(epochs, lr_val_errors, marker="s", label="Val Error")
+    ax.set_title(f"Logistic Regression: Error vs Epochs ({name} dataset)")
+    ax.set_xlabel("Epochs")
+    ax.set_ylabel("Classification Error")
+    ax.set_xticks(epochs)
+    ax.legend(frameon=True)
+    ax.grid(alpha=0.3)
+    fig.tight_layout()
     return fig
