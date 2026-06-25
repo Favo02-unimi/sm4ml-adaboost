@@ -13,8 +13,9 @@
 
 #show ref: underline
 #show link: underline
-#show terms: set terms(spacing: 1em)
+#show terms: set terms(spacing: 1.5em)
 #show terms: it => [#v(1em) #it]
+#show enum: set enum(spacing: 1em)
 
 #show: equate.with(sub-numbering: true)
 #show: article.with(
@@ -45,79 +46,94 @@
 ]
 
 #abstract(width: 70%, alignment: center)[
-  The project implements Adaptive Boosting algorithm (*AdaBoost*) from scratch using *decision stumps* (decision trees of depth 1) as weak learners.
-  // TODO: aim of the study
-  Experiments are run on one real-world dataset (UCI Adult) and three synthetic datasets (linearly separable, XOR, concentric circles), comparing AdaBoost against a single *decision tree* and *logistic regression*.
-  Results // TODO: results...
+  The project implements the Adaptive Boosting algorithm (*AdaBoost*) from scratch using *decision stumps* (decision trees of depth 1) as weak learners.
+  The aim of the study is to understand how boosting combines weak learners, focuses on hard examples, and minimizes the classification error over training rounds.
+  Experiments are run on one real-world dataset (UCI Adult) and three synthetic datasets (linearly separable, XOR, concentric circles).
+  AdaBoost is then compared against a single *decision tree* and *logistic regression*.
+  Results show that AdaBoost performs very well on most datasets, but completely fails on the XOR dataset where simple decision stumps cannot beat random guessing.
 ]
-
-// TODO: aim of the study to put into abstract
-The objectives are:
-- Implement AdaBoost with decision stumps from scratch
-- Understand how boosting combines weak learners and focuses on hard examples
-- Study the relationship between training error and generalization
-- Compare against a single decision tree and logistic regression
 
 = Theoretical Background <theory>
 
-Supervised classification aims to learn, from labeled training data, a predictor that generalizes to unseen examples.
-This project focuses on binary classification, meaning the labels are $in {-1, +1}$.
+Supervised binary classification aims to learn, from labeled training data, a predictor that generalizes to unseen examples.
+Formally, the goal is to minimize true risk $ell_cal(D)(h)$, where $cal(D)$ is the unknown data distribution and $h$ is the predictor.
+$ ell_(cal(D)) (h) = PP_((x, y) tilde cal(D))(h(x) eq.not y) $
 
-/ Empirical Risk Minimization (ERM):
-  - The standard theoretical framework for learning under an unknown distribution @CesaBianchiStatRisk
-  - Formulation of ERM: minimizing empirical risk (training error) as a proxy for the true risk
-  - The tradeoff between model complexity and generalization
+/ Empirical Risk Minimization:
+  The standard way for learning under $cal(D)$ is ERM: it works minimizing the empirical risk (the training error) as a proxy for the true risk (the predictions on unseen data) @CesaBianchiStatRisk.
+  This approach must balance the tradeoff between model complexity and generalization to avoid overfitting.
 
-/ Ensemble Methods:
-  - Aggregating predictions of multiple base predictors (weak learners) to improve performance @CesaBianchiBoosting
-  - Theoretical justification: if base learners make independent errors, the ensemble error decays exponentially with ensemble size
-  - Practical challenge: generating diverse base learners from the same training data
+== Baseline Models
+
+Trying to minimize classification mistakes by counting errors (0-1 loss function) is an NP-hard problem, as the error counter is a step function with zero derivative almost everywhere.
+To bypass this problem, *surrogate* loss functions are used: continuous differentiable functions.
+
+/ Logistic Regression:
+  Linear model that defines a separating hyperplane $h(x) = bold(w)^top x$ and outputs probabilities using the logistic function @CesaBianchiSurrogate:
+  $ sigma(z) = 1/(1+e^(-z)) $
+  The model minimizes logistic loss $ell(y, h(x)) = log(1 + e^(-y h(x)))$ using stochastic gradient descent @CesaBianchiOnline $ bold(w)_(t+1) = bold(w)_t + eta_t sigma(- y_t bold(w)^top x_t) y_t x_t $
+  Logistic regression typically possesses low capacity and high bias, causing a failure on non-linearly separable datasets.
+
+/ Decision Tree:
+  Instead of a single linear separation hyperplane, this model recursively partitions the space into orthogonal halfspaces. It can be proven that a split never increases training error @CesaBianchiTrees.
+  Each time a split is performed, the tree selects the best split using a surrogate function (because 0-1 loss lacks strict concavity), Gini impurity:
+  $ phi(p) = 2p(1 - p) $
+  While a decision tree possesses high capacity and low bias, making it suitable also for non-linearly separable datasets, increasing indefinitely the depth leads to overfitting (high variance).
+
+== Ensemble Methods
+
+Another approach is aggregating the predictions of multiple base predictors $h_1, ..., h_T$ to improve the overall performance @CesaBianchiBoosting.
+The base predictors are typically very simple models, called weak learners.
+The combined predictor is defined as a weighted sum $ hat(y) = "sgn"(sum_(i=1)^T w_i h_i (x)) $ or a majority vote (each weight $w = 1$).
+If the base learners make independent errors, the error of the ensemble decreases exponentially with its size.
+The practical problem is how to generate independent weak learners from the same training data.
+A common solution is subsampling, as done by Bagging or Random Forest @CesaBianchiBoosting.
 
 / Boosting:
-  - A family of iterative methods to construct strong ensembles from weak learners @CesaBianchiBoosting
-  - Adaptive sequential reweighting: focusing each round on the training examples that are hardest to classify
-  - Comparison to other ensemble paradigms (e.g., bagging/random forests)
+  A completely different approach is boosting, a method where models are trained sequentially.
+  The weak learners, rather than operating independently, leverage data reweighting to simulate independence.
+  Each model concentrates its focus on the mistakes made by its predecessors.
+  AdaBoost adopts this approach.
 
 == AdaBoost Algorithm <adaboost>
 
-- Discrete AdaBoost formulation by Freund and Schapire @FreundSchapire97 @CesaBianchiBoosting
-- Step-by-step algorithm:
-  - Initializing uniform sample weights
-  - Iteratively fitting a weak learner on weighted samples
-  - Calculating the weighted error $epsilon_t$
-  - Computing the weak learner weight $alpha_t = 1/2 ln((1-epsilon_t)/epsilon_t)$
-  - Updating sample weights exponentially: scaling up misclassified points and scaling down correct ones
-- AdaBoost as a coordinate descent optimization minimizing the exponential loss function @CesaBianchiBoosting
+The main algorithm implemented in this project is Adaptive Boosting @FreundSchapire97, a boosting algorithm.
 
-== Decision Stumps <stumps>
+/ Decision Stump:
+  The base model (weak learner) used by AdaBoost is a decision stump, a decision tree of depth $1$.
+  It splits the data on a single feature using one threshold @CesaBianchiTrees.
+  A stump usually performs only slightly better than random guessing (low capacity, high bias, low variance), but is computationally light.
 
-- Definition of decision stump: a one-level decision tree (split on a single feature with threshold) @CesaBianchiTrees
-- Role in boosting: simple, high-bias, low-variance weak learners that perform slightly better than random guessing
-- Fitting stumps on weighted data: minimizing the weighted misclassification error @CesaBianchiTrees
+#v(1em)
 
+AdaBoost assigns to each sample a weight, denoted by $PP_t$ (where $t$ is the round).
+Initially this follows a uniform distribution $PP_(1)(i) = 1/m$ for all $m$ samples.
+Then the algorithm works iteratively over $T$ rounds.
+During each round $t in {1, ..., T}$:
 
-= Comparison Models
++ *Weak Learner Fitting*: Fit a weak learner (a decision stump) $h_t$ on the dataset, weighting the importance of each sample $i$ by $PP_(t)(i)$.
 
-We compare the empirical performance of AdaBoost against two baseline models.
++ *Error Calculation*: Calculate the weighted error.
+  Intuitively, this measures how poorly the new learner performed on the emphasized samples.
+  $ epsilon_t = sum_(i : h_t (x_i) eq.not y_i) PP_(t)(i) $
 
-== Logistic Regression <logistic>
++ *Early Stopping*: If $epsilon_t >= 1/2$ or $epsilon_t = 0$, the algorithm stops, as the weak learner is perfect ($0$) so no boosting is required, or no better than random guessing.
 
-- A linear probabilistic model for binary classification @CesaBianchiSurrogate
-- The logistic function $sigma(z) = 1/(1+e^(-z))$ and the surrogate log-loss (logistic loss)
-- Optimization via Stochastic Gradient Descent (SGD) on the training set @CesaBianchiOnline
-- Parameters tuned: number of training epochs and learning rate
-- Note on implementation: no regularization (L2/L1 penalty) is applied to match the SGD update rules used in practice
-- Inability of linear models to capture non-linear patterns without feature engineering
++ *Weak Learner Weighting*: Compute the weight of the weak learner.
+  Intuitively, this weight reflects the learner's accuracy.
+  Better learners get more importance in the vote.
+  $ w_t = 1/2 ln((1-epsilon_t)/epsilon_t) $
 
-== Decision Tree <decision-tree>
++ *Sample Weight Update*: Update the sample weights for the next round, exponentially scaling up the weights of misclassified points and scaling down the weights of correct ones, directing the focus of the next learner.
+  $ PP_(t+1)(i) = (PP_(t)(i) e^(-w_t y_i h_t (x_i))) / Z_t $
+  where $Z_t$ is a normalization factor, to keep $PP$ a probability distribution.
 
-- A non-parametric model partitioning the input space recursively @CesaBianchiTrees
-- Split selection based on minimizing the Gini impurity at each node @CesaBianchiTrees
-- Prediction via majority vote in the leaves
-- Stopping criteria: pure nodes, maximum tree depth reached, or fewer than two samples
-- Parameters tuned: maximum tree depth (controls model complexity and prevents overfitting)
-- Contrast with AdaBoost: fits a single deep tree (joint optimization) vs. an ensemble of simple stumps (additive optimization)
+#v(1em)
 
+The prediction of the classifier is the weighted sum of the vote of each weak learner:
+$ hat(y) = "sgn"(sum_(t=1)^T w_t h_t (x)) $
+
+It can be proven that, given weak learners that perform better than random guessing (by an edge $gamma$), the training error drops exponentially @CesaBianchiBoosting.
 
 = Datasets <datasets>
 
