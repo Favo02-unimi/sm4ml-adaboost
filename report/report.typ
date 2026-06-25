@@ -60,67 +60,70 @@ The objectives are:
 
 = Theoretical Background <theory>
 
-// TODO: add citations to course lectures for each theory concept
-
 Supervised classification aims to learn, from labeled training data, a predictor that generalizes to unseen examples.
 This project focuses on binary classification, meaning the labels are $in {-1, +1}$.
 
 / Empirical Risk Minimization (ERM):
-  - The standard way is ERM
-  - What is ERM
+  - The standard theoretical framework for learning under an unknown distribution @CesaBianchiStatRisk
+  - Formulation of ERM: minimizing empirical risk (training error) as a proxy for the true risk
+  - The tradeoff between model complexity and generalization
 
 / Ensemble Methods:
-  - An alternative is ensembling many weak learners
-  - The important thing is that the training error should be independent
-  - with independence we can achieve arbitrary low training error
+  - Aggregating predictions of multiple base predictors (weak learners) to improve performance @CesaBianchiBoosting
+  - Theoretical justification: if base learners make independent errors, the ensemble error decays exponentially with ensemble size
+  - Practical challenge: generating diverse base learners from the same training data
 
 / Boosting:
-  - One of these methos is boosting
-  - Focusing each round on the examples that are hardest to classify
-  - The specific boosting algorithm used is adaboost
+  - A family of iterative methods to construct strong ensembles from weak learners @CesaBianchiBoosting
+  - Adaptive sequential reweighting: focusing each round on the training examples that are hardest to classify
+  - Comparison to other ensemble paradigms (e.g., bagging/random forests)
 
 == AdaBoost Algorithm <adaboost>
 
-- What is adaboost and how it works
-- What is a weak learner
-- How is independence achieved
-- Weighting of training samples (for independence)
-- Weighting of weak learners (to majority vote)
-- Adaboost as exponential loss minimization
+- Discrete AdaBoost formulation by Freund and Schapire @FreundSchapire97 @CesaBianchiBoosting
+- Step-by-step algorithm:
+  - Initializing uniform sample weights
+  - Iteratively fitting a weak learner on weighted samples
+  - Calculating the weighted error $epsilon_t$
+  - Computing the weak learner weight $alpha_t = 1/2 ln((1-epsilon_t)/epsilon_t)$
+  - Updating sample weights exponentially: scaling up misclassified points and scaling down correct ones
+- AdaBoost as a coordinate descent optimization minimizing the exponential loss function @CesaBianchiBoosting
 
 == Decision Stumps <stumps>
 
-- what is a decision stump
-- Why is that used by adaboost
-- Fitting on weighted data
+- Definition of decision stump: a one-level decision tree (split on a single feature with threshold) @CesaBianchiTrees
+- Role in boosting: simple, high-bias, low-variance weak learners that perform slightly better than random guessing
+- Fitting stumps on weighted data: minimizing the weighted misclassification error @CesaBianchiTrees
+
 
 = Comparison Models
 
-- Empirical results will be compared against two other models...
+We compare the empirical performance of AdaBoost against two baseline models.
 
 == Logistic Regression <logistic>
 
-- What is logistic regression
-- Logistic function, logistic loss
-- How is it trained
-- SGD
-- Parameters (epochs, regolarization term, learning rate)
-- Only linear
+- A linear probabilistic model for binary classification @CesaBianchiSurrogate
+- The logistic function $sigma(z) = 1/(1+e^(-z))$ and the surrogate log-loss (logistic loss)
+- Optimization via Stochastic Gradient Descent (SGD) on the training set @CesaBianchiOnline
+- Parameters tuned: number of training epochs and learning rate
+- Note on implementation: no regularization (L2/L1 penalty) is applied to match the SGD update rules used in practice
+- Inability of linear models to capture non-linear patterns without feature engineering
 
 == Decision Tree <decision-tree>
 
-- What is decision tree
-- Missclassification rate
-- Majority vote
-- Pure splits (loss lack curvature)
-- Impurity
-- Stopping criteria
-- Parameters (max height)
+- A non-parametric model partitioning the input space recursively @CesaBianchiTrees
+- Split selection based on minimizing the Gini impurity at each node @CesaBianchiTrees
+- Prediction via majority vote in the leaves
+- Stopping criteria: pure nodes, maximum tree depth reached, or fewer than two samples
+- Parameters tuned: maximum tree depth (controls model complexity and prevents overfitting)
+- Contrast with AdaBoost: fits a single deep tree (joint optimization) vs. an ensemble of simple stumps (additive optimization)
+
 
 = Datasets <datasets>
 
-- For the study one real worls and three synthetic datasets have been used
-- Train/Validation/Test split
+- For the study one real-world and three synthetic datasets have been used
+- Train/Validation/Test split (60-20-20%)
+- Stratification during split
 
 == Real-World: UCI Adult <adult>
 
@@ -145,7 +148,7 @@ A fraction $eta = 0.1$ of labels are then flipped uniformly at random to introdu
 
 == Synthetic: XOR <xor>
 
-Each of the $1,500$ samples has two features drawn independently from an uniform distribution $cal(U)(-2,2)$.
+Each of the $1,500$ samples has two features drawn independently from a uniform distribution $cal(U)(-2,2)$.
 Labels follow the XOR pattern: $y_i = "sgn"(x_i^((1)) dot x_i^((2)))$.
 The dataset is *not* linearly separable, as the true decision boundary are the two coordinate axes.
 The same uniformly random $eta = 0.1$ label noise is applied.
@@ -157,7 +160,8 @@ The same uniformly random $eta = 0.1$ label noise is applied.
 == Synthetic: Circles <circles>
 
 The dataset consists of 1,500 2-dimensional points split evenly between two concentric rings: the outer ring of radius $r = 1$ and the inner ring $r = 0.5$.
-Points are placed uniformly on each circle by sampling the angle from an uniform distribution $cal(U)(0, 2 pi)$.
+Points are placed uniformly on each circle by sampling the angle from a uniform distribution $cal(U)(0, 2 pi)$.
+
 A fixed Gaussian jitter with $sigma = 0.15$ is added to all coordinates to spread points from the exact circle line.
 The same $eta = 0.1$ label noise is applied.
 The dataset is *not* linearly separable.
@@ -166,6 +170,9 @@ The dataset is *not* linearly separable.
 
 - Reproducibility seed
 - Hyperparameters config
+  - train (60%) vs validation (20%) datasets
+  - fix Hyperparameters, retrain on train+validation
+  - test of final test dataset
 
 / Adaboost:
   - Features type (numerical, categorical)
@@ -178,7 +185,7 @@ The dataset is *not* linearly separable.
   - Polarity vs Label majority vote
   - Faster (try all polarities and labels instead of counting y that end up there)
 
-/ Linear regression:
+/ Logistic regression:
   - One-hot encoding (save schema, encode X)
   - z-score normalization for SGD
   - Added bias to features vector
@@ -191,16 +198,44 @@ The dataset is *not* linearly separable.
   - Stopping criteria
   - Do not need polarity, count labels
 
+#figure(caption: [Hyperparameters tweaking])[
+  #table(
+    columns: 4,
+    [Dataset/Model], [AdaBoost (rounds)], [Decision Tree (max-depth)], [Logistic Regression (epochs)],
+
+    [Adult], [$120$], [$10$], [$30$],
+    [Linear], [$30$], [$4$], [$15$],
+    [XOR], [$40$], [$5$], [$12$],
+    [Circles], [$30$], [$5$], [$5$],
+  )
+]
+
 = Experimental Results
 
-// TODO
+== Models Comparison
 
-- Contributions of weak learners: with verbose on can see each split and weigth
-- Boosting focuses on hard examples
+- Quantitative performance comparison table showing Train and Test errors for:
+  - AdaBoost, Decision Tree, Logistic Regression
+  - Across all four datasets (Adult, Linear, XOR, Circles)
+- Discussion on model performance:
+  - Why Logistic Regression is optimal for Linear but fails on XOR and Circles (linear constraint)
+  - Why Decision Tree excels on XOR (hierarchical splitting can capture the quadrant structure)
+  - Why AdaBoost struggles on XOR (no axis-aligned stump can do better than 0.5 error, leading to early stopping or random selection)
+  - Comparison on the real-world Adult dataset (AdaBoost and Decision Tree both outperforming Logistic Regression)
+
+== Decision Boundaries Comparison
+
+- Qualitative visualization of the final decision boundaries for each model on the 2D synthetic datasets:
+  - Logistic Regression boundary: straight line (linear separator)
+  - Decision Tree boundary: large axis-aligned rectangular boxes (recursive partition)
+  - AdaBoost boundary: complex stepped boundary formed by the sum of multiple weighted, axis-aligned stumps
+- Comparison of how the ensemble boundary evolves as the number of boosting rounds increases, showing how it shapes around circular or linear clusters
 
 = Conclusions
 
-// TODO
+- AdaBoost results aligned with the expected theoretical results...
+  - very slight overfitting shown: good stabilization (as expected by theory?)
+  - bad results on xor dataset (no stump good split better than random 0.5)
 
 #show: appendix.with(title: "Disclaimer")
 
