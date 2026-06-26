@@ -61,34 +61,34 @@ Formally, the goal is to minimize true risk $ell_cal(D)(h)$, where $cal(D)$ is t
 $ ell_(cal(D)) (h) = PP_((x, y) tilde cal(D))(h(x) eq.not y) $
 
 / Empirical Risk Minimization:
-  The standard way for learning under $cal(D)$ is ERM: it works minimizing the empirical risk (the training error) as a proxy for the true risk (the predictions on unseen data) @CesaBianchiStatRisk.
+  The standard way for learning under $cal(D)$ is ERM: it works by minimizing the empirical risk (the training error) as a proxy for the true risk (the predictions on unseen data) @CesaBianchiStatRisk.
   This approach must balance the tradeoff between model complexity and generalization to avoid overfitting.
 
 == Baseline Models
 
 Trying to minimize classification mistakes by counting errors (0-1 loss function) is an NP-hard problem, as the error counter is a step function with zero derivative almost everywhere.
-To bypass this problem, *surrogate* loss functions are used: continuous differentiable functions.
+To bypass this problem, surrogate loss functions are used: continuous differentiable functions.
 
 / Logistic Regression:
   Linear model that defines a separating hyperplane $h(x) = bold(w)^top x$ and outputs probabilities using the logistic function @CesaBianchiSurrogate:
   $ sigma(z) = 1/(1+e^(-z)) $
   The model minimizes logistic loss $ell(y, h(x)) = log(1 + e^(-y h(x)))$ using stochastic gradient descent @CesaBianchiOnline $ bold(w)_(t+1) = bold(w)_t + eta_t sigma(- y_t bold(w)^top x_t) y_t x_t $
-  Logistic regression typically possesses low capacity and high bias, causing a failure on non-linearly separable datasets.
+  Logistic regression typically possesses low capacity and high bias, causing it to fail on non-linearly separable datasets.
 
 / Decision Tree:
   Instead of a single linear separation hyperplane, this model recursively partitions the space into orthogonal halfspaces. It can be proven that a split never increases training error @CesaBianchiTrees.
   Each time a split is performed, the tree selects the best split using a surrogate function (because 0-1 loss lacks strict concavity), Gini impurity:
   $ phi(p) = 2p(1 - p) $
-  While a decision tree possesses high capacity and low bias, making it suitable also for non-linearly separable datasets, increasing indefinitely the depth leads to overfitting (high variance).
+  While a decision tree possesses high capacity and low bias, making it suitable also for non-linearly separable datasets, increasing the depth indefinitely leads to overfitting (high variance).
 
 == Ensemble Methods
 
 Another approach is aggregating the predictions of multiple base predictors $h_1, ..., h_T$ to improve the overall performance @CesaBianchiBoosting.
 The base predictors are typically very simple models, called weak learners.
 The combined predictor is defined as a weighted sum $ hat(y) = "sgn"(sum_(i=1)^T w_i h_i (x)) $ or a majority vote (each weight $w = 1$).
-If the base learners make independent errors, the error of the ensemble decreases exponentially with its size.
+If the base learners make independent errors, the error of the ensemble decreases exponentially with its size @CesaBianchiBoosting.
 The practical problem is how to generate independent weak learners from the same training data.
-A common solution is subsampling, as done by Bagging or Random Forest @CesaBianchiBoosting.
+A common solution is subsampling, as done by Bagging or Random Forest.
 
 / Boosting:
   A completely different approach is boosting, a method where models are trained sequentially.
@@ -118,7 +118,7 @@ During each round $t in {1, ..., T}$:
   Intuitively, this measures how poorly the new learner performed on the emphasized samples.
   $ epsilon_t = sum_(i : h_t (x_i) eq.not y_i) PP_(t)(i) $
 
-+ *Early Stopping*: If $epsilon_t >= 1/2$ or $epsilon_t = 0$, the algorithm stops, as the weak learner is perfect ($0$) so no boosting is required, or no better than random guessing.
++ *Early Stopping*: If $epsilon_t >= 1/2$ or $epsilon_t = 0$, the algorithm stops, as the weak learner is perfect ($epsilon_t = 0$) so no boosting is required, or no better than random guessing ($epsilon_t = 1/2$).
 
 + *Weak Learner Weighting*: Compute the weight of the weak learner.
   Intuitively, this weight reflects the learner's accuracy.
@@ -140,8 +140,8 @@ It can be proven that, given weak learners that perform better than random guess
 = Datasets <datasets>
 
 For this study, one real-world and three synthetic datasets are used (@synthetic-datasets).
-The data is split into _Train_ (60%, used to train the models), _Validation_ (20%, used to tune hyperparameters) and _Test_ (20%, used to evaluate final performances) sets.
-Stratification on labels is used during the split to ensure that all subsets accurately reflect the original distribution of the data.
+The data is split into _Train_ (60%, used to train the models), _Validation_ (20%, used to tune hyperparameters) and _Test_ (20%, used to evaluate final performance) sets.
+Stratification on labels is used during the split to ensure that all subsets accurately reflect the original distribution of the labels.
 
 #figure(
   image("../figs/synthetic_datasets.svg", width: 90%),
@@ -164,7 +164,7 @@ The dataset contains approximately $50,000$ samples with a class imbalance of ro
 
 Each of the $1,500$ samples has two features drawn independently from a standard normal distribution $cal(N)(0,1)$.
 A random unit vector $bold(w)$ defines a separating hyperplane.
-Labels are assigned based on which side of the hyperplane the point lies: $y_i = "sgn"(bold(x)_i^top bold(w))$.
+Labels are assigned based on which side of the hyperplane the point lies: $y_i = "sgn"(x_i^top bold(w))$.
 Finally, a fraction $eta = 0.1$ of labels are flipped uniformly at random to introduce noise.
 Before the noise is applied, the dataset is linearly separable by construction.
 
@@ -209,26 +209,26 @@ Below are notable implementation details and design choices:
   The tree is built recursively: at each node, it calculates the Gini impurity for all possible thresholds across every feature to select the best split.
   A weighted impurity is used to properly account for the different sizes of the resulting subtrees.
   The label of a leaf is determined during training by a majority vote among the data points that reach that node.
-  The recursion stops if there are too few samples to split, if the node becomes pure, or if the maximum depth is reached.
-  Unlike the decision stumps used in AdaBoost, the samples in the full decision tree are unweighted (they have a uniform value).
+  The recursion stops if there are too few samples to split, if the node becomes pure or if the maximum depth is reached.
+  Unlike the decision stumps used in AdaBoost, the samples in the full decision tree are unweighted (they have a uniform weight).
   The hyperparameter to tune for this model is the maximum depth.
 
 / Decision stump:
-  The decision stump is a decision tree of depth 1 and it serves as the weak learner for AdaBoost.
+  A decision tree of depth 1 and serves as the weak learner for AdaBoost.
   Similar to the full decision tree, it supports both numerical and categorical features by evaluating all possible thresholds to find the best split.
   However, there are two key differences.
   First, the decision stump supports sample weighting, and the weight of each sample is used to calculate the split error (essential for AdaBoost).
-  Second, instead of determining the leaf values by counting the data points that reach them, the stump simply evaluates both possible polarities (-1 to the left and +1 to the right, or vice versa).
+  Second, instead of determining the leaf values by counting the data points that reach them, the stump simply evaluates both possible polarities ($-1$ to the left and $+1$ to the right, or vice versa).
   This approach acts as a performance optimization.
   The decision stump itself does not have any hyperparameters to tune.
 
-/ Adaboost:
+/ AdaBoost:
   The AdaBoost algorithm is implemented using the decision stumps described above.
   During training, the algorithm calculates the error of each stump and assigns a weight to that stump based on its performance.
   After each stump is trained, the weight distribution of the training samples is recalculated to focus on the harder examples.
   The final prediction is a weighted sum of the stumps' outputs.
   The implementation keeps track of the stumps' errors and the sample weight distribution at each iteration, allowing for a detailed evaluation later.
-  Furthermore, the model supports truncating the number of stumps during prediction (useful for evaluating how performance changes as the number of boosting rounds increases).
+  The model also supports truncating the number of stumps during prediction (useful for evaluating how performance changes as the number of boosting rounds increases).
 
 == Training and Hyperparameters Tuning <training>
 
@@ -307,8 +307,8 @@ This process is interconnected with how the algorithm changes the weight distrib
   / Round 1:
     Initially, all points have uniform weights.
     The algorithm finds the best single orthogonal split (a vertical line) to separate the two classes, though it inevitably misclassifies a large portion of the concentric rings.
-    After this first round, AdaBoost exponentially increases the weights of these misclassified points, making them appear darker and larger in the visualization (the orange Xs on the right and the blue circles on the left).
   / Round 2:
+    After this first round, AdaBoost exponentially increases the weights of these misclassified points, making them appear darker and larger in the visualization (the orange Xs on the right and the blue circles on the left).
     The new decision stump focuses heavily on these amplified points.
     However, looking at the overall decision boundary in round 2, it appears as though nothing has changed.
     This visual anomaly occurs because the final prediction is a weighted majority vote: $hat(y) = "sgn"(w_1 h_1(x) + w_2 h_2(x))$.
@@ -317,7 +317,7 @@ This process is interconnected with how the algorithm changes the weight distrib
   / Round 3:
     In the third round, a third stump is added.
     The combined voting power of the second and third stumps ($w_2 + w_3$) is large enough to override the first stump ($w_1$) in regions where they agree.
-    Consequently multiple new boundary segments appear, forming a "two columns" shape around the center.
+    Consequently, multiple new boundary segments appear, forming a "two columns" shape around the center.
   / Successive rounds:
     As more rounds are added, this cycle of reweighting difficult points and adding weak learners continues.
     By round 15, the algorithm has successfully approximated a circular boundary around the center.
@@ -342,7 +342,7 @@ The later weak learners are assigned much smaller weights, meaning they contribu
 == Baseline Models Comparison
 
 The AdaBoost algorithm is compared against a single full Decision Tree and a Logistic Regression model.
-@baseline-errors shows the test errors across the four datasets, while @comparison-boundaries visualizes the decision boundaries on the three synthetic datasets.
+@baseline-errors shows the test errors across the four datasets, while @comparison-boundaries visualizes the final decision boundaries on the three synthetic datasets.
 
 #figure(
   image("../figs/comparison/errors.svg", width: 90%),
@@ -371,7 +371,7 @@ The AdaBoost algorithm is compared against a single full Decision Tree and a Log
 / Circles:
   Both AdaBoost and Decision Tree successfully separate the concentric rings, achieving low test errors (around $12%$).
   As seen in @comparison-boundaries, both algorithms build a complex boundary around the inner circle.
-  Logistic Regression fails entirely ($36%$ error), as it is structurally impossible for a linear model to enclose a central region.
+  Logistic Regression fails entirely ($36%$ error), as it is structurally impossible for a linear model to enclose the central region.
 
 = Conclusions
 
@@ -381,8 +381,8 @@ The theory suggests that boosting is robust against overfitting, and the experim
 However, the results also expose AdaBoost's primary weakness: if the dataset requires a multi-feature interaction from the first step (such as the XOR dataset), the basic decision stumps cannot find any good split (better than $0.5$ error), leading to a stall in the boosting process.
 
 The baseline comparison highlights the theoretical trade-offs between models.
-Logistic Regression is optimal on linearly separable data but completely fails on non-linear datasets due to its strictly linear nature.
-Full Decision Trees succeed even on complex structures like XOR (where AdaBoost fails), confirming their high capacity and low bias, albeit at the risk of high variance (overfitting), which places significant importance on hyperparameter (maximum depth) selection.
+Logistic Regression is optimal on linearly separable data but completely fails on non-linear datasets due to its linear nature.
+Full Decision Trees succeed even on complex structures like XOR (where AdaBoost fails), confirming their high capacity and low bias, at the risk of high variance (overfitting), which places significant importance on hyperparameter (maximum depth) selection.
 
 #show: appendix.with(title: "Disclaimer")
 
