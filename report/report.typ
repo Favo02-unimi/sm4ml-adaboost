@@ -11,12 +11,6 @@
   zebra-fill: none,
 )
 
-#show ref: underline
-#show link: underline
-#show terms: set terms(spacing: 1.5em)
-#show terms: it => [#v(1em) #it]
-#show enum: set enum(spacing: 1em)
-
 #show: equate.with(sub-numbering: true)
 #show: article.with(
   eq-chapterwise: false,
@@ -26,6 +20,13 @@
   page-paper: "a4",
   heading-numbering: "1.1.",
 )
+
+#show ref: underline
+#show link: underline
+#show terms: set terms(spacing: 1.5em)
+#show terms: it => [#v(1em) #it]
+#show enum: set enum(spacing: 1em)
+#show figure.where(kind: table): set figure.caption(position: bottom)
 
 #let note = content => box(stroke: gray, inset: 0.8em, width: 100%)[
   _Note:_ #content
@@ -135,96 +136,127 @@ $ hat(y) = "sgn"(sum_(t=1)^T w_t h_t (x)) $
 
 It can be proven that, given weak learners that perform better than random guessing (by an edge $gamma$), the training error drops exponentially @CesaBianchiBoosting.
 
+
 = Datasets <datasets>
 
-- For the study one real-world and three synthetic datasets have been used
-- Train/Validation/Test split (60-20-20%)
-- Stratification during split
+For this study, one real-world and three synthetic datasets are used (@synthetic-datasets).
+The data is split into _Train_ (60%, used to train the models), _Validation_ (20%, used to tune hyperparameters) and _Test_ (20%, used to evaluate final performances) sets.
+Stratification on labels is used during the split to ensure that all subsets accurately reflect the original distribution of the data.
+
+#figure(
+  image("../figs/synthetic_datasets.svg", width: 90%),
+  caption: [Visualization of the three synthetic datasets.],
+) <synthetic-datasets>
 
 == Real-World: UCI Adult <adult>
 
-The Adult dataset @UCIAdult, from the UCI Machine Learning Repository, contains census records.
-The dataset has 13 features: a mix of numerical attributes (age, education-num, hours-per-week, capital-gain, capital-loss) and categorical ones (workclass, education, occupation, marital-status, relationship, race, sex, native-country).
-
+The Adult dataset @UCIAdult comes from UCI Machine Learning Repository and contains census records.
+The dataset has 13 features: some numerical attributes (like age and hours-per-week) and some categorical ones (like education and occupation).
 The task is to predict whether an individual's annual income exceeds \$50K.
-Labels are encoded as $y = +1$ if income exceeds \$50K, $y = -1$ otherwise.
-The dataset contains approximately $approx 50,000$ samples with a class imbalance of roughly 24% positive labels.
+Labels are encoded as $y = +1$ if income exceeds \$50K, and $y = -1$ otherwise.
+The dataset contains approximately $50,000$ samples with a class imbalance of roughly 24% positive labels.
 
 / Preprocessing:
-  The `fnlwgt` column (final weight) is dropped as it carries no predictive information and there is no information on how it was calculated.
+  The `fnlwgt` column (final weight) is dropped because it carries no predictive information.
   Missing values are replaced by `"?"` for categorical features and by the column median for numerical ones.
 
 == Synthetic: Linear <linear>
 
 Each of the $1,500$ samples has two features drawn independently from a standard normal distribution $cal(N)(0,1)$.
 A random unit vector $bold(w)$ defines a separating hyperplane.
-Labels are assigned as $y_i = "sgn"(bold(x)_i^top bold(w))$.
-The dataset is linearly separable by construction.
-A fraction $eta = 0.1$ of labels are then flipped uniformly at random to introduce noise.
+Labels are assigned based on which side of the hyperplane the point lies: $y_i = "sgn"(bold(x)_i^top bold(w))$.
+Finally, a fraction $eta = 0.1$ of labels are flipped uniformly at random to introduce noise.
+Before the noise is applied, the dataset is linearly separable by construction.
 
 == Synthetic: XOR <xor>
 
 Each of the $1,500$ samples has two features drawn independently from a uniform distribution $cal(U)(-2,2)$.
 Labels follow the XOR pattern: $y_i = "sgn"(x_i^((1)) dot x_i^((2)))$.
-The dataset is *not* linearly separable, as the true decision boundary are the two coordinate axes.
-The same uniformly random $eta = 0.1$ label noise is applied.
+The same $eta = 0.1$ random label noise is applied.
+The dataset is *not* linearly separable, because the true decision boundary is formed by the two coordinate axes.
 
 #note[
-  AdaBoost is expected to struggle both in training and testing with this dataset.
+  AdaBoost is expected to struggle with this dataset.
 ]
 
 == Synthetic: Circles <circles>
 
-The dataset consists of 1,500 2-dimensional points split evenly between two concentric rings: the outer ring of radius $r = 1$ and the inner ring $r = 0.5$.
+The dataset consists of 1,500 2-dimensional points split evenly between two concentric rings: the outer ring has radius $r = 1$ and the inner ring has radius $r = 0.5$.
 Points are placed uniformly on each circle by sampling the angle from a uniform distribution $cal(U)(0, 2 pi)$.
-
-A fixed Gaussian jitter with $sigma = 0.15$ is added to all coordinates to spread points from the exact circle line.
+A fixed Gaussian jitter with $sigma = 0.15$ is added to all coordinates to spread points away from the exact circle line.
 The same $eta = 0.1$ label noise is applied.
 The dataset is *not* linearly separable.
 
-= Implementation <implementation>
 
-- Reproducibility seed
-- Hyperparameters config
-  - train (60%) vs validation (20%) datasets
-  - fix Hyperparameters, retrain on train+validation
-  - test of final test dataset
+= Method and Implementation <method>
 
-/ Adaboost:
-  - Features type (numerical, categorical)
-  - Threshold (<=) vs (==)
-  - Train for high number of rounds, truncate to evaluate results
+The models and their corresponding analyses are implemented entirely from scratch in Python, relying on the NumPy library.
 
-/ Decision stump:
-  - Ad-hoc decision stump used instead of decision tree with depth = 1
-  - Weighting of sample
-  - Polarity vs Label majority vote
-  - Faster (try all polarities and labels instead of counting y that end up there)
+== Models Implementation <implementation>
+
+The source code for the models is available in the `src/` folder.
+Below are notable implementation details and design choices:
 
 / Logistic regression:
-  - One-hot encoding (save schema, encode X)
-  - z-score normalization for SGD
-  - Added bias to features vector
+  To support categorical features, one-hot encoding is applied.
+  The encoding schema is saved during training so that new data can be encoded consistently, which also handles any unseen categorical values gracefully.
+  Numerical features are normalized using z-score normalization (subtracting the mean and dividing by the standard deviation), as this is required for the stochastic gradient descent (SGD) algorithm to converge effectively.
+  The bias term, which controls the distance of the hyperplane from the origin, is handled simply by prepending a constant 1 to the feature vectors and extending the weight vector accordingly.
+  The model is trained using SGD over a tunable number of epochs and learning rate.
 
 / Full Decision Tree:
-  - Gini impurity
-  - Weight gini
-  - Features type (numerical, categorical)
-  - Threshold (<=) vs (==)
-  - Stopping criteria
-  - Do not need polarity, count labels
+  The decision tree supports splitting on both numerical features (using a `<=` threshold) and categorical features (using an `==` threshold).
+  The tree is built recursively: at each node, it calculates the Gini impurity for all possible thresholds across every feature to select the best split.
+  A weighted impurity is used to properly account for the different sizes of the resulting subtrees.
+  The label of a leaf is determined during training by a majority vote among the data points that reach that node.
+  The recursion stops if there are too few samples to split, if the node becomes pure, or if the maximum depth is reached.
+  Unlike the decision stumps used in AdaBoost, the samples in the full decision tree are unweighted (they have a uniform value).
+  The hyperparameter to tune for this model is the maximum depth.
 
-#figure(caption: [Hyperparameters tweaking])[
-  #table(
+/ Decision stump:
+  The decision stump is a decision tree of depth 1 and it serves as the weak learner for AdaBoost.
+  Similar to the full decision tree, it supports both numerical and categorical features by evaluating all possible thresholds to find the best split.
+  However, there are two key differences.
+  First, the decision stump supports sample weighting, and the weight of each sample is used to calculate the split error (essential for AdaBoost).
+  Second, instead of determining the leaf values by counting the data points that reach them, the stump simply evaluates both possible polarities (-1 to the left and +1 to the right, or vice versa).
+  This approach acts as a performance optimization.
+  The decision stump itself does not have any hyperparameters to tune.
+
+/ Adaboost:
+  The AdaBoost algorithm is implemented using the decision stumps described above.
+  During training, the algorithm calculates the error of each stump and assigns a weight to that stump based on its performance.
+  After each stump is trained, the weight distribution of the training samples is recalculated to focus on the harder examples.
+  The final prediction is a weighted sum of the stumps' outputs.
+  The implementation keeps track of the stumps' errors and the sample weight distribution at each iteration, allowing for a detailed evaluation later.
+  Furthermore, the model supports truncating the number of stumps during prediction (useful for evaluating how performance changes as the number of boosting rounds increases).
+
+== Training and Hyperparameters Tuning <training>
+
+The models were initially trained on the _Train_ datasets (60% of the total data, as described in @datasets) using various hyperparameter combinations.
+They were subsequently evaluated on the _Validation_ dataset (20%).
+The results of this phase are detailed in the `02_hyperparameters.ipynb` notebook, where the optimal hyperparameters are identified.
+The best parameters were chosen to ensure the models stabilized without overfitting.
+Finally, using these fixed hyperparameters, the models were retrained on the combined training and validation sets (80% of the data) to maximize the amount of learning data before the final evaluation on the test set.
+
+#figure(
+  grid(
+    columns: (45%, 45%),
+    image("../figs/hyperparameters/ada-adult.svg"), image("../figs/hyperparameters/dt-adult.svg"),
+  ),
+  caption: [Training and Validation error evolution for AdaBoost and Decision Tree on Adult dataset. The red line identifies the best hyperparameters.],
+) <comparison-errors>
+
+#figure(
+  table(
     columns: 4,
-    [Dataset/Model], [AdaBoost (rounds)], [Decision Tree (max-depth)], [Logistic Regression (epochs)],
-
+    [], [AdaBoost (rounds)], [Decision Tree (max-depth)], [Logistic Regression (epochs)],
     [Adult], [$120$], [$10$], [$30$],
     [Linear], [$30$], [$4$], [$15$],
     [XOR], [$40$], [$5$], [$12$],
     [Circles], [$30$], [$5$], [$5$],
-  )
-]
+  ),
+  caption: [Hyperparameters used for final testing],
+)
 
 = Experimental Results
 
