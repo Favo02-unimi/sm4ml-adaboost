@@ -45,8 +45,7 @@ class LogisticRegression:
         self.weights = np.zeros(X.shape[1])
         rng = np.random.default_rng(self.random_state)
 
-        self.loss_history = []
-        for e in range(self.epochs):
+        for _ in range(self.epochs):
             for i in rng.permutation(len(y)):
                 self.weights += (
                     self.learning_rate
@@ -54,12 +53,6 @@ class LogisticRegression:
                     * y[i]
                     * X[i]
                 )
-            # Mean log-loss over the full training set at the end of each epoch
-            margins = y * (X @ self.weights)
-            loss = np.mean(np.logaddexp(0, -margins))
-            self.loss_history.append(loss)
-            if self.verbose:
-                print(f"Loss for epoch {e:3}: {loss}")
 
     def predict(self, features):
         """Predict class labels for input samples.
@@ -102,7 +95,7 @@ class LogisticRegression:
 
         Parameters:
             X_raw (np.ndarray): Raw feature matrix of shape ``(n_samples, n_features)``.
-            schema (list[dict]): Encoding schema produced by ``_build_schema``.
+            schema (list[dict]): Encoding schema produced by ``build_schema``.
 
         Returns:
             X (np.ndarray): Encoded feature matrix with bias column prepended.
