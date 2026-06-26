@@ -278,7 +278,7 @@ AdaBoost achieves excellent performance on the Adult, Linear, and Circles datase
   caption: [AdaBoost Training and Test Errors.],
 )
 
-The low $approx 15%$ test errors on Adult, Linear and Circles datasets demonstrates the capability of AdaBoost to combine simple rules (decision stumps) to real-world highly dimensional data, linear relationships and complex geometric shapes.
+The low test errors (around $15%$) on the Adult, Linear and Circles datasets demonstrate the capability of AdaBoost to combine simple rules (decision stumps) to model high-dimensional real-world data, linear relationships and complex geometric shapes.
 
 However, the algorithm struggles significantly on the XOR dataset, returning a test error of about 55%, which is worse than random guessing.
 This failure occurs because the true decision boundaries of the XOR dataset are the two axes, the combination of two features.
@@ -322,7 +322,7 @@ This process is interconnected with how the algorithm changes the weight distrib
     As more rounds are added, this cycle of reweighting difficult points and adding weak learners continues.
     By round 15, the algorithm has successfully approximated a circular boundary around the center.
     By round 30, the boundary is even more complex, with most of the points being almost invisible (low weight) and some huge points standing out (high weight).
-    These are the points missclassified by most stumps and are likely noise introduced at dataset generation.
+    These are the points misclassified by most stumps and are likely noise introduced during dataset generation.
 ]
 
 === Weak Learners Weight Evolution
@@ -339,12 +339,50 @@ The first few weak learners easily find patterns in the uniform data distributio
 However, as the sample weights move towards the hardest points, the error of new stumps increases towards $0.5$.
 The later weak learners are assigned much smaller weights, meaning they contribute less to the final majority vote.
 
+== Baseline Models Comparison
+
+The AdaBoost algorithm is compared against a single full Decision Tree and a Logistic Regression model.
+@baseline-errors shows the test errors across the four datasets, while @comparison-boundaries visualizes the decision boundaries on the three synthetic datasets.
+
+#figure(
+  image("../figs/comparison/errors.svg", width: 90%),
+  placement: auto,
+  caption: [Train and Test error comparison between AdaBoost, Decision Tree, and Logistic Regression across the four datasets.],
+) <baseline-errors>
+
+#figure(
+  image("../figs/comparison/boundaries.svg", width: 100%),
+  placement: auto,
+  caption: [Decision boundaries of the three models on the Linear, XOR, and Circles synthetic datasets.],
+) <comparison-boundaries>
+
+/ Adult:
+  All three models achieve comparable results, with test errors around $15%$.
+  The dataset can be reasonably approximated by a linear boundary, but the slightly better performance of AdaBoost and Decision Tree indicates the presence of some non-linear patterns that Logistic Regression cannot capture.
+/ Linear:
+  As expected, Logistic Regression performs best ($8%$ error) since the dataset is linearly separable by construction.
+  Both Decision Tree and AdaBoost produce higher errors ($12%$ and $16%$, respectively).
+  As visible in @comparison-boundaries, the two tree-based models attempt to approximate the diagonal linear boundary using orthogonal lines, which leads to a boundary that is less accurate.
+/ XOR:
+  The Decision Tree is the only model capable of solving this dataset, achieving a $15.5%$ error, as it can recursively partition the space along different axes.
+  Both AdaBoost and Logistic Regression fail completely, with errors around $50%$.
+  Logistic Regression fails because a single straight line cannot separate the XOR quadrants.
+  AdaBoost fails because its weak learners (decision stumps) cannot find any meaningful initial split, as any split results in a $0.5$ error.
+/ Circles:
+  Both AdaBoost and Decision Tree successfully separate the concentric rings, achieving low test errors (around $12%$).
+  As seen in @comparison-boundaries, both algorithms build a complex boundary around the inner circle.
+  Logistic Regression fails entirely ($36%$ error), as it is structurally impossible for a linear model to enclose a central region.
 
 = Conclusions
 
-- AdaBoost results aligned with the expected theoretical results...
-  - very slight overfitting shown: good stabilization (as expected by theory?)
-  - bad results on xor dataset (no stump good split better than random 0.5)
+The experimental results align with the expected theoretical properties of the models.
+AdaBoost demonstrates a strong ability to build non-linear boundaries from simple weak learners.
+The theory suggests that boosting is robust against overfitting, and the experiments confirm that even when trained for many rounds (250 rounds on the Adult dataset), the gap between training and testing error remains small, with good stabilization.
+However, the results also expose AdaBoost's primary weakness: if the dataset requires a multi-feature interaction from the first step (such as the XOR dataset), the basic decision stumps cannot find any good split (better than $0.5$ error), leading to a stall in the boosting process.
+
+The baseline comparison highlights the theoretical trade-offs between models.
+Logistic Regression is optimal on linearly separable data but completely fails on non-linear datasets due to its strictly linear nature.
+Full Decision Trees succeed even on complex structures like XOR (where AdaBoost fails), confirming their high capacity and low bias, albeit at the risk of high variance (overfitting), which places significant importance on hyperparameter (maximum depth) selection.
 
 #show: appendix.with(title: "Disclaimer")
 
