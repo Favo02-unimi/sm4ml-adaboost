@@ -260,24 +260,85 @@ Finally, using these fixed hyperparameters, the models were retrained on the com
 
 = Experimental Results
 
-== Models Comparison
+As described in @training, the models were initially tuned on the validation set. For the final experimental results shown below, the model was retrained on the combined Train and Validation datasets (60% + 20% = 80%) using the optimal hyperparameters. It was then evaluated on the remaining Test dataset (20%).
 
-- Quantitative performance comparison table showing Train and Test errors for:
-  - AdaBoost, Decision Tree, Logistic Regression
-  - Across all four datasets (Adult, Linear, XOR, Circles)
-- Discussion on model performance:
-  - Why Logistic Regression is optimal for Linear but fails on XOR and Circles (linear constraint)
-  - Why Decision Tree excels on XOR (hierarchical splitting can capture the quadrant structure)
-  - Why AdaBoost struggles on XOR (no axis-aligned stump can do better than 0.5 error, leading to early stopping or random selection)
-  - Comparison on the real-world Adult dataset (AdaBoost and Decision Tree both outperforming Logistic Regression)
+== AdaBoost Performance
 
-== Decision Boundaries Comparison
+AdaBoost achieves excellent performance on the Adult, Linear, and Circles datasets.
 
-- Qualitative visualization of the final decision boundaries for each model on the 2D synthetic datasets:
-  - Logistic Regression boundary: straight line (linear separator)
-  - Decision Tree boundary: large axis-aligned rectangular boxes (recursive partition)
-  - AdaBoost boundary: complex stepped boundary formed by the sum of multiple weighted, axis-aligned stumps
-- Comparison of how the ensemble boundary evolves as the number of boosting rounds increases, showing how it shapes around circular or linear clusters
+#figure(
+  table(
+    columns: 3,
+    [], [Train Error], [Test Error],
+    [Adult], [$14.2%$], [$14.1%$],
+    [Linear], [$17.4%$], [$16.0%$],
+    [XOR], [$40.5%$], [$55.0%$],
+    [Circles], [$15.1%$], [$12.0%$],
+  ),
+  caption: [AdaBoost Training and Test Errors.],
+)
+
+The low $approx 15%$ test errors on Adult, Linear and Circles datasets demonstrates the capability of AdaBoost to combine simple rules (decision stumps) to real-world highly dimensional data, linear relationships and complex geometric shapes.
+
+However, the algorithm struggles significantly on the XOR dataset, returning a test error of about 55%, which is worse than random guessing.
+This failure occurs because the true decision boundaries of the XOR dataset are the two axes, the combination of two features.
+A single decision stump can split the data on only one axis at a time.
+In this dataset, any single horizontal or vertical split will result in an equal number of positive and negative examples on each side, yielding a weighted error $epsilon_t approx 0.5$.
+Since AdaBoost requires weak learners to perform strictly better than random guessing, the algorithm either stops early or selects useless splits.
+
+== AdaBoost Internal Evolution
+
+To understand how AdaBoost builds complex predictors using only simple stumps, the evolution of its decision boundaries and internal weights on the Circles dataset is used to visualize these mechanisms.
+
+=== Decision Boundary and Sample Weights Evolution
+
+As the number of boosting rounds increases, the AdaBoost decision boundary evolves from a simple line to a complex shape.
+This process is interconnected with how the algorithm changes the weight distribution of the training samples, forcing each new stump to focus on misclassified points. This behavior is clearly visible in the first rounds of training on the Circles dataset, shown in @sample-weights.
+
+#figure(
+  image("../figs/adaboost/sample_weights_visualization.svg", width: 100%),
+  placement: auto,
+  caption: [Evolution of training sample weights and decision boundary on the Circles dataset. Larger and darker points indicate higher sample weights.],
+) <sample-weights>
+
+#[
+  #show terms: set terms(spacing: auto)
+
+  / Round 1:
+    Initially, all points have uniform weights.
+    The algorithm finds the best single orthogonal split (a vertical line) to separate the two classes, though it inevitably misclassifies a large portion of the concentric rings.
+    After this first round, AdaBoost exponentially increases the weights of these misclassified points, making them appear darker and larger in the visualization (the orange Xs on the right and the blue circles on the left).
+  / Round 2:
+    The new decision stump focuses heavily on these amplified points.
+    However, looking at the overall decision boundary in round 2, it appears as though nothing has changed.
+    This visual anomaly occurs because the final prediction is a weighted majority vote: $hat(y) = "sgn"(w_1 h_1(x) + w_2 h_2(x))$.
+    Since the first stump achieved a lower weighted error than the second, its weight $w_1$ is strictly greater than $w_2$.
+    As a result, the second stump alone does not have enough voting power to flip the overall sign of the prediction, leaving the visible decision boundary identical to round 1.
+  / Round 3:
+    In the third round, a third stump is added.
+    The combined voting power of the second and third stumps ($w_2 + w_3$) is large enough to override the first stump ($w_1$) in regions where they agree.
+    Consequently multiple new boundary segments appear, forming a "two columns" shape around the center.
+  / Successive rounds:
+    As more rounds are added, this cycle of reweighting difficult points and adding weak learners continues.
+    By round 15, the algorithm has successfully approximated a circular boundary around the center.
+    By round 30, the boundary is even more complex, with most of the points being almost invisible (low weight) and some huge points standing out (high weight).
+    These are the points missclassified by most stumps and are likely noise introduced at dataset generation.
+]
+
+=== Weak Learners Weight Evolution
+
+As training progresses and the sample distribution focuses on harder examples, it becomes increasingly difficult for a simple decision stump to achieve a low error. @weak-learners shows the evolution of the stump error $epsilon_t$ and the stump weight $w_t$ across rounds.
+
+#figure(
+  image("../figs/adaboost/weak_learners_evolution.svg", width: 80%),
+  placement: auto,
+  caption: [Evolution of weak learner error and weight across boosting rounds on the Circles dataset.],
+) <weak-learners>
+
+The first few weak learners easily find patterns in the uniform data distribution, achieving low error rates and receiving high importance weights in the final vote.
+However, as the sample weights move towards the hardest points, the error of new stumps increases towards $0.5$.
+The later weak learners are assigned much smaller weights, meaning they contribute less to the final majority vote.
+
 
 = Conclusions
 
