@@ -58,7 +58,10 @@
 
 Supervised binary classification aims to learn, from labeled training data, a predictor that generalizes to unseen examples.
 Formally, the goal is to minimize true risk $ell_cal(D)(h)$, where $cal(D)$ is the unknown data distribution and $h$ is the predictor.
-$ ell_(cal(D)) (h) = PP_((x, y) tilde cal(D))(h(x) eq.not y) $
+$
+  ell_(cal(D)) (h) = EE(h(X), Y) quad quad
+  ell^(01)_(cal(D)) (h) = PP_((x, y) tilde cal(D))(h(x) eq.not y)
+$
 
 / Empirical Risk Minimization:
   The standard way for learning under $cal(D)$ is ERM: it works by minimizing the empirical risk (the training error) as a proxy for the true risk (the predictions on unseen data) @CesaBianchiStatRisk.
@@ -73,11 +76,16 @@ To bypass this problem, surrogate loss functions are used: continuous differenti
   Linear model that defines a separating hyperplane $h(x) = bold(w)^top x$ and outputs probabilities using the logistic function @CesaBianchiSurrogate:
   $ sigma(z) = 1/(1+e^(-z)) $
   The model minimizes logistic loss $ell(y, h(x)) = log(1 + e^(-y h(x)))$ using stochastic gradient descent @CesaBianchiOnline $ bold(w)_(t+1) = bold(w)_t + eta_t sigma(- y_t bold(w)^top x_t) y_t x_t $
+
+  #note[
+    No regularization term was used to keep the model simple, without the need to tune multiple hyperparameters.
+  ]
+
   Logistic regression typically possesses low capacity and high bias, causing it to fail on non-linearly separable datasets.
 
 / Decision Tree:
   Instead of a single linear separation hyperplane, this model recursively partitions the space into orthogonal halfspaces. It can be proven that a split never increases training error @CesaBianchiTrees.
-  Each time a split is performed, the tree selects the best split using a surrogate function (because 0-1 loss lacks strict concavity), Gini impurity:
+  Each time a split is performed, the tree selects the best split using a surrogate function (because 0-1 loss lacks strict concavity), Gini impurity (that also rewards purer splits):
   $ phi(p) = 2p(1 - p) $
   While a decision tree possesses high capacity and low bias, making it suitable also for non-linearly separable datasets, increasing the depth indefinitely leads to overfitting (high variance).
 
