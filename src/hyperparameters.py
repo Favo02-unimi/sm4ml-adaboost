@@ -48,7 +48,6 @@ def hyper_dt(name, X_train, y_train, X_val, y_val, max_depths, verbose=False):
     print("=== Training Decision Tree...")
     dt_train_errors = []
     dt_val_errors = []
-    dt_models = {}
 
     for depth in max_depths:
         t0 = time.time()
@@ -65,7 +64,6 @@ def hyper_dt(name, X_train, y_train, X_val, y_val, max_depths, verbose=False):
 
         dt_train_errors.append(train_err)
         dt_val_errors.append(val_err)
-        dt_models[depth] = dt
 
         print(f"Train Error: {train_err:.4f} - Val Error: {val_err:.4f}")
 
